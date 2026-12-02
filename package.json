@@ -45,7 +45,11 @@
 	"homepage": "https://github.com/mdrobny/configate#readme",
 	"devDependencies": {
 		"@biomejs/biome": "2.5.13",
+		"@semantic-release/exec": "^7.1.0",
+		"@semantic-release/git": "^10.0.1",
 		"@types/node": "^22.10.6",
+		"conventional-changelog-conventionalcommits": "^9.3.1",
+		"semantic-release": "^25.0.5",
 		"typescript": "^5.7.3",
 		"valibot": "^1.5.0",
 		"zod": "^4.6.7"
