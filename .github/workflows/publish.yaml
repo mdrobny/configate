@@ -1,19 +1,44 @@
-# Publish to NPM and JSR registries whenever a tag is pushed
 name: Release package
 
 on:
   push:
-    tags: v*
+    branches:
+      - main
   workflow_dispatch:
+    inputs:
+      dryRun:
+        description: "Prepare the release without publishing it"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write # The OIDC ID token is used for authentication with NPM and JSR
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  publish:
+  release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write # The OIDC ID token is used for authentication with NPM and JSR
     steps:
+      - name: Create release app token
+        id: release-app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: configate
+          permission-contents: write
+
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          token: ${{ steps.release-app.outputs.token }}
 
       - uses: actions/setup-node@v6
         with:
@@ -28,10 +53,14 @@ jobs:
       - name: Build
         run: node --run build
 
-      # Using "NPM trusted publishing" to authenticate
-      - name: Publish package to NPM
-        run: npm publish
+      - name: Calculate release (dry run)
+        if: github.event_name == 'push' || inputs.dryRun
+        env:
+          GITHUB_TOKEN: ${{ steps.release-app.outputs.token }}
+        run: node_modules/.bin/semantic-release --dry-run
 
-      # Using "JSR publshing from Github Actions" to authenticate
-      - name: Publish package to JSR
-        run: npx jsr publish
+      - name: Create and publish a release
+        if: github.event_name == 'workflow_dispatch' && !inputs.dryRun
+        env:
+          GITHUB_TOKEN: ${{ steps.release-app.outputs.token }}
+        run: node_modules/.bin/semantic-release
