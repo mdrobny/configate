@@ -31,7 +31,7 @@
 		"url": "git+https://github.com/mdrobny/configate.git"
 	},
 	"publishConfig": {
-		"registry": "https://registry.npmjs.org",
+		"registry": "https://registry.npmjs.org/",
 		"provenance": true
 	},
 	"keywords": [
